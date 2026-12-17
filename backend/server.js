@@ -1,4 +1,3 @@
-
 const express = require("express");
 const mysql = require("mysql2/promise");
 const cors = require("cors");
@@ -15,7 +14,10 @@ const dbConfig = {
     database: process.env.DB_NAME || "studentdb",
     waitForConnections: true,
     connectionLimit: 10,
-    queueLimit: 0
+    queueLimit: 0,
+
+    // MySQL 8 authentication compatibility
+    allowPublicKeyRetrieval: true
 };
 
 let db;
