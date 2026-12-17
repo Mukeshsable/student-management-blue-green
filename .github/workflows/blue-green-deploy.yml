@@ -1,0 +1,71 @@
+
+name: Blue Green Deployment
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blue-green-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and Build Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install Dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Run Backend Tests
+        working-directory: backend
+        run: npm test
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and Push Frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/student-frontend:${{ github.sha }}
+
+      - name: Build and Push Backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/student-backend:${{ github.sha }}
+
+  deploy:
+    name: Deploy Blue Green
+    needs: build
+    runs-on: [self-hosted, linux, x64, ec2-deploy]
+    environment: production
+
+    steps:
+      - name: Deploy New Version
+        run: |
+          sudo /usr/local/sbin/deploy-blue-green.sh "${{ github.sha }}"
