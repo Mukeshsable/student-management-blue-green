@@ -1,4 +1,3 @@
-
 name: Blue Green Deployment
 
 on:
@@ -68,4 +67,4 @@ jobs:
     steps:
       - name: Deploy New Version
         run: |
-          sudo /usr/local/sbin/deploy-blue-green.sh "${{ github.sha }}"
+          sudo bash /usr/local/sbin/deploy-blue-green.sh "${{ github.sha }}"
